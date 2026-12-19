@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuniCapex — Pre-RFP Municipal Capital Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%2314171A%27/%3E%3Cpath d=%27M7 24V8h4.2l4.8 9.2L20.8 8H25v16h-3.6v-9.6l-4.4 8.2h-2l-4.4-8.2V24z%27 fill=%27%23F4EFE6%27/%3E%3Crect x=%277%27 y=%2726%27 width=%2718%27 height=%271.6%27 fill=%27%23A8441F%27/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="masthead" role="banner">
+    <div class="masthead-inner">
+      <div class="masthead-brand">
+        <a href="#" class="wordmark" id="brand-home">MuniCapex</a>
+        <span class="masthead-rule" aria-hidden="true"></span>
+        <span class="masthead-subtitle">Pre-RFP Municipal Capital Desk</span>
+      </div>
+
+      <nav class="masthead-nav" role="tablist" aria-label="Desk Views">
+        <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-view="projects" id="tab-projects">
+          Obligations
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-view="accounts" id="tab-accounts">
+          Municipal Accounts
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-view="methodology" id="tab-methodology">
+          Methodology
+        </button>
+      </nav>
+
+      <div class="masthead-actions">
+        <div class="feed-meta" title="Latest OpenFEMA obligation date in ledger">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="mono" id="sync-status-text">OpenFEMA · —</span>
+        </div>
+        <button type="button" class="mast-btn mast-btn-ghost" id="btn-export-csv">Export CSV</button>
+        <button type="button" class="mast-btn mast-btn-accent" id="btn-sync-live">Sync Feed</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="capital-ribbon" id="capital-ribbon" aria-label="Capital Summary Ribbon">
+    <div class="ribbon-grid">
+      <div class="ribbon-cell">
+        <div class="ribbon-label">Tracked Capital</div>
+        <div class="ribbon-value mono" id="kpi-total-capital">—</div>
+        <div class="ribbon-sub" id="kpi-total-sub">—</div>
+      </div>
+
+      <div class="ribbon-cell">
+        <div class="ribbon-label">Pre-RFP Window (0–90d)</div>
+        <div class="ribbon-value mono" id="kpi-prerfp-capital">—</div>
+        <div class="ribbon-sub" id="kpi-prerfp-sub">—</div>
+      </div>
+
+      <div class="ribbon-cell">
+        <div class="ribbon-label">Municipal Entities</div>
+        <div class="ribbon-value mono" id="kpi-entities">—</div>
+        <div class="ribbon-sub" id="kpi-entities-sub">—</div>
+      </div>
+
+      <div class="ribbon-cell ribbon-cell-wide">
+        <div class="ribbon-label-row">
+          <span class="ribbon-label">Capital Allocation by Trade</span>
+          <span class="ribbon-hint" id="trade-bar-hint">Click to filter</span>
+        </div>
+        <div class="trade-bar" id="trade-bar" role="group" aria-label="Trade capital allocation"></div>
+        <div class="trade-legend" id="trade-legend"></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="workspace" id="workspace-ledger">
+    <div class="mobile-filter-bar" id="mobile-filter-bar">
+      <button type="button" class="mobile-filter-toggle" id="btn-mobile-filters" aria-expanded="false" aria-controls="filter-rail">
+        <span id="mobile-filter-label">Filters</span>
+        <span class="chevron" aria-hidden="true">▾</span>
+      </button>
+      <div class="mobile-filter-right">
+        <span class="mono mobile-count" id="mobile-result-count">—</span>
+        <button type="button" class="text-link-copper hidden" id="btn-mobile-clear">Reset</button>
+      </div>
+    </div>
+
+    <aside class="filter-rail" id="filter-rail" aria-label="Ledger Filters">
+      <div class="rail-section">
+        <label class="rail-heading" for="filter-q">Search Ledger</label>
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="filter-q"
+            class="rail-input"
+            placeholder="Entity, city, PW #, disaster…"
+            autocomplete="off"
+          />
+          <button type="button" class="search-clear hidden" id="btn-clear-q" aria-label="Clear search">×</button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-heading">Region</div>
+        <ul class="rail-list" id="region-list">
+          <li><button type="button" class="rail-link active" data-states="">All United States</button></li>
+          <li><button type="button" class="rail-link" data-states="GA,NC,SC,FL">Southeast · GA / NC / SC / FL</button></li>
+          <li><button type="button" class="rail-link" data-states="TX,LA,MS,AL">Gulf Coast · TX / LA / MS / AL</button></li>
+          <li><button type="button" class="rail-link" data-states="VA,KY,TN,WV">Mid-Atlantic &amp; KY · VA / KY / TN / WV</button></li>
+        </ul>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-heading">Timing Window</div>
+        <ul class="rail-list" id="window-list">
+          <li><button type="button" class="rail-link active" data-window="">All Windows</button></li>
+          <li>
+            <button type="button" class="rail-link" data-window="pre_rfp">
+              <span class="rail-link-label"><span class="status-dot dot-forest" aria-hidden="true"></span>Pre-RFP · 0–90d</span>
+            </button>
+          </li>
+          <li><button type="button" class="rail-link" data-window="active">Active Bid · 91–180d</button></li>
+          <li><button type="button" class="rail-link" data-window="execution">Execution · 180d+</button></li>
+        </ul>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-heading">Minimum Capital</div>
+        <div class="scale-strip" id="min-amount-scale" role="group" aria-label="Minimum project capital">
+          <button type="button" class="scale-btn active" data-min="">$100K+</button>
+          <button type="button" class="scale-btn" data-min="500000">$500K+</button>
+          <button type="button" class="scale-btn" data-min="1000000">$1M+</button>
+          <button type="button" class="scale-btn" data-min="5000000">$5M+</button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-heading">Contracting Trade</div>
+        <ul class="rail-list rail-list-dense" id="trade-list"></ul>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-heading">FEMA Permanent Work Cat.</div>
+        <div class="cat-strip" id="category-strip" role="group" aria-label="FEMA Category">
+          <button type="button" class="cat-btn" data-cat="C" title="Cat C: Roads and Bridges">C</button>
+          <button type="button" class="cat-btn" data-cat="D" title="Cat D: Water Control Facilities">D</button>
+          <button type="button" class="cat-btn" data-cat="E" title="Cat E: Buildings and Equipment">E</button>
+          <button type="button" class="cat-btn" data-cat="F" title="Cat F: Utilities">F</button>
+          <button type="button" class="cat-btn" data-cat="G" title="Cat G: Parks, Coastal &amp; Other">G</button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <label class="rail-heading" for="filter-state">Jurisdiction</label>
+        <div class="select-wrap">
+          <select id="filter-state" class="rail-select">
+            <option value="">All 53 Jurisdictions</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="rail-footer hidden" id="rail-reset-wrap">
+        <button type="button" class="text-link-copper" id="btn-reset-filters">Reset all filters</button>
+      </div>
+    </aside>
+
+    <section class="ledger-pane" aria-label="Data Ledger">
+      <div class="ledger-toolbar">
+        <div class="ledger-meta">
+          <span class="mono ledger-count" id="ledger-count">Loading ledger…</span>
+          <div class="active-filters" id="active-filters"></div>
+        </div>
+        <div class="ledger-sort" id="ledger-sort" role="group" aria-label="Sort ledger"></div>
+      </div>
+
+      <div class="table-container" id="view-projects">
+        <table class="ledger-table" id="projects-table">
+          <thead>
+            <tr>
+              <th class="col-date">Obligated</th>
+              <th class="col-entity">Municipal Entity</th>
+              <th class="col-scope">Scope &amp; Classification</th>
+              <th class="col-num">Project Value</th>
+              <th class="col-num">Fed. Share</th>
+            </tr>
+          </thead>
+          <tbody id="projects-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="table-container hidden" id="view-accounts">
+        <table class="ledger-table" id="accounts-table">
+          <thead>
+            <tr>
+              <th class="col-acct-entity">Municipal / Utility Entity</th>
+              <th class="col-acct-jur">Jurisdiction</th>
+              <th class="col-acct-obs">Obligations</th>
+              <th class="col-acct-trades">Primary Trades</th>
+              <th class="col-acct-date">Latest</th>
+              <th class="col-num">Total Capital</th>
+              <th class="col-num">Fed. Share</th>
+            </tr>
+          </thead>
+          <tbody id="accounts-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="ledger-footer" id="ledger-footer">
+        <span class="mono footer-info" id="pagination-info">—</span>
+        <div class="pagination-controls">
+          <button type="button" class="hairline-btn" id="btn-prev-page" disabled>Previous</button>
+          <button type="button" class="hairline-btn" id="btn-next-page" disabled>Next</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <article class="methodology-view hidden" id="workspace-methodology" aria-label="Research Methodology">
+    <div class="methodology-sheet">
+      <div class="memo-kicker mono">RESEARCH METHODOLOGY · OPENFEMA DATA ARCHITECTURE</div>
+      <h1 class="methodology-title">The 30-to-180 Day Pre-RFP Arbitrage in Municipal Disaster Reconstruction</h1>
+      <p class="methodology-deck">
+        Public construction trackers wait for a municipality to publish a formal solicitation. By the time a BidNet or ConstructConnect alert lands, a dozen civil engineering firms and heavy civil contractors are already pricing thin margins. MuniCapex monitors the upstream federal capital obligation itself—the moment FEMA locks in funding for a city, county, school district, water authority, or electric cooperative.
+      </p>
+
+      <div class="methodology-metrics" id="methodology-metrics">
+        <div class="meth-stat">
+          <div class="ribbon-label">Live Obligations Indexed</div>
+          <div class="meth-stat-val mono" id="meth-total-projects">—</div>
+          <div class="ribbon-sub">Permanent Work Cat. C–G ($100K+)</div>
+        </div>
+        <div class="meth-stat">
+          <div class="ribbon-label">Legal Entity Join Rate</div>
+          <div class="meth-stat-val mono" id="meth-join-rate">—</div>
+          <div class="ribbon-sub">Street-level physical address resolved</div>
+        </div>
+        <div class="meth-stat">
+          <div class="ribbon-label">Tracked Capital Pool</div>
+          <div class="meth-stat-val mono" id="meth-total-capital">—</div>
+          <div class="ribbon-sub" id="meth-date-span">—</div>
+        </div>
+      </div>
+
+      <div class="methodology-grid">
+        <section class="meth-block">
+          <h2>1. Why Public RFP Trackers Are Structurally Late</h2>
+          <p>
+            When federal disaster funds are obligated for Permanent Work (roads, bridges, water treatment plants, substations, and public buildings), the municipal recipient receives a funded Project Worksheet (PW) months before its procurement office drafts an RFP or RFQ. During those first 30 to 90 days, the city engineer or utility director is scoping design requirements, evaluating engineering consultants, and deciding delivery structure.
+          </p>
+        </section>
+
+        <section class="meth-block">
+          <h2>2. Four-Way OpenFEMA Entity Resolution</h2>
+          <p>
+            Raw OpenFEMA project feeds obscure the buyer behind an opaque <code>applicantId</code> and scatter a single utility's $30M rebuild across dozens of isolated worksheets. MuniCapex joins four live federal datasets in real time:
+          </p>
+          <ul class="meth-list">
+            <li><strong>PublicAssistanceFundedProjectsDetails v2</strong> — Exact project budgets, federal share, Section 406 mitigation, and obligation dates.</li>
+            <li><strong>PublicAssistanceApplicants v1</strong> — Resolves opaque IDs to legal municipal entity names and verified physical street addresses.</li>
+            <li><strong>DisasterDeclarationsSummaries v2</strong> — Links statutory declaration dates, incident context, and official FEMA disaster records.</li>
+            <li><strong>HazardMitigationGrantProgramSummaries v2</strong> — Surfaces remaining statewide HMGP mitigation pools available alongside PA rebuilds.</li>
+          </ul>
+        </section>
+
+        <section class="meth-block">
+          <h2>3. The Statutory 44 CFR § 206.204 Clock</h2>
+          <p>
+            Under <code>44 CFR § 206.204(c)</code>, Permanent Work projects carry a statutory <strong>18-month completion deadline</strong> measured from the disaster declaration date (subject to state-granted extensions). MuniCapex computes elapsed days since obligation and remaining days on the statutory clock for every worksheet, separating the ledger into three actionable windows:
+          </p>
+          <ul class="meth-list">
+            <li><strong>Pre-RFP (0–90 days):</strong> Fresh capital obligation; highest leverage window for A&amp;E scoping and pre-solicitation relationship building.</li>
+            <li><strong>Active Procurement (91–180 days):</strong> Design and bid packages typically moving into public advertisement or shortlisting.</li>
+            <li><strong>Execution / Extension (180+ days):</strong> Active construction or time-extension filings; relevant for change orders, inspection, and follow-on phases.</li>
+          </ul>
+        </section>
+
+        <section class="meth-block">
+          <h2>4. Account Wallet Rollup &amp; Trade Taxonomy</h2>
+          <p>
+            Individual Project Worksheets rarely show the full commercial picture. Our <strong>Municipal Accounts</strong> view aggregates every obligation belonging to a single legal entity into one capital wallet—revealing, for example, when a rural electric cooperative or municipal water authority holds $10M–$50M+ across 20 separate worksheets. Each scope is classified into six core contracting trades across FEMA Permanent Work Categories C through G.
+          </p>
+        </section>
+      </div>
+    </div>
+  </article>
+
+  <div class="memo-backdrop hidden" id="memo-backdrop" aria-hidden="true"></div>
+  <aside class="memo-sheet hidden" id="memo-sheet" role="dialog" aria-modal="true" aria-labelledby="memo-entity-name">
+    <div class="memo-topbar">
+      <div class="memo-kicker mono" id="memo-kicker">MUNICIPAL PURSUIT MEMO</div>
+      <div class="memo-actions">
+        <button type="button" class="hairline-btn" id="btn-print-memo">Print Memo</button>
+        <button type="button" class="hairline-btn" id="btn-close-memo" aria-label="Close memo">Close [Esc]</button>
+      </div>
+    </div>
+
+    <div class="memo-body" id="memo-body">
+      <header class="memo-header">
+        <h2 class="memo-entity" id="memo-entity-name">—</h2>
+        <div class="memo-address" id="memo-address">—</div>
+        <div class="memo-scope" id="memo-scope-title">—</div>
+      </header>
+
+      <section class="memo-fin-strip" aria-label="Financial Summary">
+        <div class="memo-fin-cell">
+          <div class="ribbon-label">Project Value</div>
+          <div class="memo-fin-val mono" id="memo-project-val">—</div>
+          <div class="ribbon-sub" id="memo-project-size">—</div>
+        </div>
+        <div class="memo-fin-cell">
+          <div class="ribbon-label">Federal Share</div>
+          <div class="memo-fin-val mono" id="memo-fed-val">—</div>
+          <div class="ribbon-sub mono" id="memo-fed-pct">—</div>
+        </div>
+        <div class="memo-fin-cell">
+          <div class="ribbon-label">Sec. 406 Mitigation</div>
+          <div class="memo-fin-val mono" id="memo-mit-val">—</div>
+          <div class="ribbon-sub">Hazard resilience add-on</div>
+        </div>
+      </section>
+
+      <section class="memo-section" aria-label="Statutory Timeline">
+        <div class="memo-section-head">
+          <h3 class="memo-section-title">Statutory 44 CFR § 206.204 Clock</h3>
+          <span class="memo-window-status" id="memo-window-status">—</span>
+        </div>
+        <div class="timeline-track">
+          <div class="timeline-fill" id="memo-timeline-fill"></div>
+          <div class="timeline-marker" id="memo-timeline-ob-marker" title="Obligation Date"></div>
+        </div>
+        <div class="timeline-dates mono">
+          <div>
+            <span class="tl-label">DECLARED</span>
+            <span id="memo-decl-date">—</span>
+          </div>
+          <div class="tl-center">
+            <span class="tl-label">OBLIGATED</span>
+            <span id="memo-ob-date">—</span>
+          </div>
+          <div class="tl-right">
+            <span class="tl-label">18M STATUTORY DEADLINE</span>
+            <span id="memo-deadline-date">—</span>
+          </div>
+        </div>
+        <div class="timeline-note" id="memo-timeline-note">—</div>
+      </section>
+
+      <section class="memo-section" aria-label="Scope and Disaster Metadata">
+        <h3 class="memo-section-title">Scope &amp; Disaster Record</h3>
+        <dl class="meta-ledger" id="memo-meta-ledger"></dl>
+      </section>
+
+      <section class="memo-section" aria-label="Entity Capital Wallet">
+        <div class="memo-section-head">
+          <h3 class="memo-section-title">Entity Capital Wallet</h3>
+          <span class="mono memo-wallet-summary" id="memo-wallet-summary">—</span>
+        </div>
+        <div class="wallet-list" id="memo-wallet-list"></div>
+      </section>
+    </div>
+  </aside>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
